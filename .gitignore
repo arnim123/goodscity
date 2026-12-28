@@ -1,5 +1,6 @@
 .DS_Store
 **/.DS_Store
+.vercel
 
 # Source photo dumps; the site uses rebuilt assets in public/images/
 photo web images/
