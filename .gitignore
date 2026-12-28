@@ -5,3 +5,4 @@
 # Source photo dumps; the site uses rebuilt assets in public/images/
 photo web images/
 photo web images 2/
+.env*
