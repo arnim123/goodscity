@@ -1,0 +1,6 @@
+.DS_Store
+**/.DS_Store
+
+# Source photo dumps; the site uses rebuilt assets in public/images/
+photo web images/
+photo web images 2/

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<!-- saved from url=(0140)https://aichatbot.efasttrade.com/iframe/launcher-teaser-bridge.html?v=2026-10-10-lead-chats&webId=46&embed_parent=https%3A%2F%2Fgoodscity.in -->
+<html lang="en"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  
+  <title>Launcher settings</title>
+</head>
+<body>
+<script>
+(function () {
+  var qp = new URLSearchParams(window.location.search);
+  var webId = qp.get("webId") || qp.get("web_id");
+  var embedParentOrigin = qp.get("embed_parent") || qp.get("embedParent") || "";
+  var API_BASE = window.location.origin.replace(/\/+$/, "");
+
+  function parseLauncherTeaserFromSettings(data) {
+    if (!data) return { enabled: false, message: "", buttonText: "" };
+    if (data.STG_LAUNCHER_TEASER_ENABLED !== undefined && data.STG_LAUNCHER_TEASER_ENABLED !== null) {
+      var teaserMsg = String(data.STG_LAUNCHER_TEASER_MSG || "").trim();
+      var teaserEnabled = data.STG_LAUNCHER_TEASER_ENABLED === true
+        || data.STG_LAUNCHER_TEASER_ENABLED === 1
+        || data.STG_LAUNCHER_TEASER_ENABLED === "1";
+      return {
+        enabled: teaserEnabled || !!teaserMsg,
+        message: teaserMsg,
+        buttonText: String(data.STG_LAUNCHER_TEASER_BTN || "").trim()
+      };
+    }
+    var raw = data.STG_TAGS || data.sTagJSON || "";
+    if (!raw) return { enabled: false, message: "", buttonText: "" };
+    try {
+      var parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed) && parsed.launcherTeaser) {
+        var lt = parsed.launcherTeaser;
+        return {
+          enabled: !!lt.enabled,
+          message: String(lt.message || "").trim(),
+          buttonText: String(lt.buttonText || "").trim()
+        };
+      }
+    } catch (e) { /* ignore */ }
+    return { enabled: false, message: "", buttonText: "" };
+  }
+
+  function pushLauncherTeaserToParent(data) {
+    if (!window.parent || window.parent === window || !data) return;
+    var teaser = parseLauncherTeaserFromSettings(data);
+    var position = data.STG_POSITION !== undefined
+      ? (data.STG_POSITION ? "bottom-right" : "bottom-left")
+      : "bottom-right";
+    var payload = {
+      type: "fttLauncherTeaser",
+      webId: webId,
+      teaser: teaser,
+      position: position
+    };
+    var targets = [];
+    if (embedParentOrigin) targets.push(embedParentOrigin);
+    targets.push("*");
+    for (var i = 0; i < targets.length; i++) {
+      try {
+        window.parent.postMessage(payload, targets[i]);
+      } catch (e) {
+        console.warn("[launcher-bridge] postMessage failed:", e);
+      }
+    }
+  }
+
+  async function loadChatSettings() {
+    if (!webId) return;
+    try {
+      var res = await fetch(API_BASE + "/get_chat_settings?web_id=" + encodeURIComponent(webId));
+      if (!res.ok) {
+        console.warn("[launcher-bridge] settings fetch failed:", res.status);
+        return;
+      }
+      var result = await res.json();
+      if (result && result.isSuccess && result.data) {
+        pushLauncherTeaserToParent(result.data);
+      }
+    } catch (e) {
+      console.warn("[launcher-bridge] settings fetch error:", e);
+    }
+  }
+
+  window.addEventListener("message", function (event) {
+    if (!event.data || typeof event.data !== "object") return;
+    if (event.data.type === "fttRequestLauncherTeaser") {
+      if (event.data.webId && String(event.data.webId) !== String(webId)) return;
+      loadChatSettings();
+    }
+  });
+
+  loadChatSettings();
+})();
+</script>
+
+
+</body></html>
